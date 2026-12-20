@@ -45,3 +45,6 @@ next-env.d.ts
 
 # generated Prisma client
 /src/generated/
+
+# local email test outbox
+.mail-outbox/
