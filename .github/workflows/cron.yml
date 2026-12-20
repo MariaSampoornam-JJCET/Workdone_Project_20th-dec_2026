@@ -1,0 +1,38 @@
+# Calls the app's cron endpoints at the scheduled IST times.
+# Setup: in the GitHub repo add secrets APP_URL (e.g. https://your-app.vercel.app) and CRON_SECRET.
+# GitHub may delay scheduled runs by several minutes; the endpoints accept a window
+# after the scheduled time (60 min for reminders, 90 min for the report) and are idempotent.
+name: Scheduled jobs
+on:
+  schedule:
+    - cron: "0 9 * * 1-6"   # 14:30 IST, Mon-Sat -> reminder
+    - cron: "0 10 * * 1-6"  # 15:30 IST, Mon-Sat -> report
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "reminder or report"
+        required: true
+        default: reminder
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pick job
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "job=${{ github.event.inputs.job }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 9 * * 1-6" ]; then
+            echo "job=reminder" >> "$GITHUB_OUTPUT"
+          else
+            echo "job=report" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Call endpoint
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body -sS --retry 3 --retry-delay 20 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron/${{ steps.pick.outputs.job }}"

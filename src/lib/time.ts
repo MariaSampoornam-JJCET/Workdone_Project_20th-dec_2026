@@ -43,6 +43,18 @@ export function isWorkingDay(
   return workingDays.includes(weekdayOf(date)) && !holidays.includes(date);
 }
 
+/** True when now is within [scheduled, scheduled + graceMinutes] IST. Lets a
+ *  cron endpoint ignore a scheduler that fires at the wrong hour. */
+export function inWindow(
+  scheduled: string,
+  graceMinutes: number,
+  now: Date = new Date(),
+): boolean {
+  const start = parseHHmm(scheduled);
+  const current = minutesNowIST(now);
+  return current >= start && current <= start + graceMinutes;
+}
+
 /** Faculty may edit only today's entry, and only before the cutoff. */
 export function isEditable(
   entryDate: string,
