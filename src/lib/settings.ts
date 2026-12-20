@@ -7,6 +7,8 @@ export type AppSettings = {
   hoursPerDay: number;
   workingDays: number[];
   departmentName: string;
+  departmentShort: string;
+  feesNote: string;
   hodEmail: string;
   principalEmail: string;
   adminEmail: string;
@@ -19,7 +21,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   cutoffTime: "15:30",
   hoursPerDay: 8,
   workingDays: [1, 2, 3, 4, 5, 6],
-  departmentName: "Department of Computer Science and Engineering",
+  departmentName: "Department of Information Technology",
+  departmentShort: "IT",
+  feesNote: "HOD and Class Coordinators are following up the fee's payment.",
   hodEmail: "",
   principalEmail: "",
   adminEmail: "",

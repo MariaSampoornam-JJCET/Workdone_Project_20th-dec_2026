@@ -30,7 +30,7 @@ export const authConfig = {
     authorized({ auth, request }) {
       const { pathname } = request.nextUrl;
       const user = auth?.user;
-      if (pathname === "/login") {
+      if (pathname === "/login" || pathname === "/signup") {
         return user ? Response.redirect(new URL("/", request.nextUrl)) : true;
       }
       if (!user) return false;

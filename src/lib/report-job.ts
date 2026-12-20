@@ -3,6 +3,7 @@ import { summarizeDay, type AiSummary } from "@/lib/ai-summary";
 import { escapeHtml, sendMail } from "@/lib/mailer";
 import { claimNotification, finishNotification, resetNotification } from "@/lib/notifications";
 import { buildReportData } from "@/lib/report-data";
+import { renderReportDocx } from "@/lib/report-docx";
 import { renderReportPdf } from "@/lib/report-pdf";
 import { getHolidayDates, getSettings, toDbDate } from "@/lib/settings";
 import { inWindow, isWorkingDay, todayIST } from "@/lib/time";
@@ -43,7 +44,7 @@ export async function runReport(
       await logAlert(`AI summary failed for ${date}: ${String(e).slice(0, 200)}`);
     }
 
-    const pdf = await renderReportPdf(data, summary);
+    const [pdf, docx] = await Promise.all([renderReportPdf(data, summary), renderReportDocx(data, summary)]);
     const cc = [settings.principalEmail, settings.adminEmail, ...settings.ccList].filter(Boolean);
     const reported = data.submittedCount + data.onLeaveCount;
 
@@ -61,6 +62,11 @@ ${
 }`,
       attachments: [
         { filename: `work-done-${date}.pdf`, content: pdf, contentType: "application/pdf" },
+        {
+          filename: `work-done-${date}.docx`,
+          content: docx,
+          contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        },
       ],
     });
 

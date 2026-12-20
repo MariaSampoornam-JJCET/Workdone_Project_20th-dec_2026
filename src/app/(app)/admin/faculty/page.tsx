@@ -38,14 +38,14 @@ export default async function FacultyPage() {
                 </td>
                 <td className={ui.td}>{u.email}</td>
                 <td className={ui.td}>{u.role}</td>
-                <td className={ui.td}>{u.active ? "Active" : "Inactive"}</td>
+                <td className={ui.td}>{u.active ? "Active" : u.pendingApproval ? "Pending approval" : "Inactive"}</td>
                 <td className={`${ui.td} space-x-2`}>
                   <ResetPasswordForm id={u.id} />
                   {u.id !== admin.id && (
                     <form action={toggleActiveAction} className="inline">
                       <input type="hidden" name="id" value={u.id} />
                       <button className={u.active ? ui.btnDanger : ui.btnGhost}>
-                        {u.active ? "Deactivate" : "Activate"}
+                        {u.active ? "Deactivate" : u.pendingApproval ? "Approve" : "Activate"}
                       </button>
                     </form>
                   )}

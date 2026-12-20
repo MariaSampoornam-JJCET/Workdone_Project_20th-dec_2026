@@ -24,6 +24,47 @@ enum WorkCategory {
   COURSE_FILE
   MEETING
   OTHER
+  ATTENDANCE_MONITORING
+  COACHING
+  RECORD_CORRECTION
+  PAPER_CORRECTION
+  MARK_ENTRY
+  INVIGILATION
+}
+
+enum AdmissionActivity {
+  ENQUIRY_CALLS
+  COUNSELLING
+  DOCUMENT_VERIFICATION
+  SCHOOL_VISIT
+  CAMPAIGN
+  APPLICATION_PROCESSING
+  OTHER
+}
+
+enum ResearchType {
+  ATAL_FDP
+  JOURNAL
+  CONFERENCE
+  PATENT
+  BOOK
+  OTHER
+}
+
+enum ResearchStage {
+  PLANNING
+  IN_PROGRESS
+  DRAFT_READY
+  SUBMITTED
+  UNDER_REVIEW
+  REVISION
+  ACCEPTED
+  PUBLISHED
+  REGISTERED
+  ATTENDING
+  COMPLETED
+  FILED
+  GRANTED
 }
 
 enum NotifType {
@@ -47,6 +88,8 @@ model User {
   designation        String?
   active             Boolean      @default(true)
   mustChangePassword Boolean      @default(true)
+  // Self-registered accounts stay inactive until an admin approves them.
+  pendingApproval    Boolean      @default(false)
   // Bumped on password reset or deactivation so existing sessions stop working.
   sessionVersion     Int          @default(0)
   entries            DailyEntry[]
@@ -57,6 +100,7 @@ model ClassSection {
   label  String       @unique
   active Boolean      @default(true)
   items  PeriodItem[]
+  fees   FeesItem[]
 }
 
 model Subject {
@@ -78,6 +122,9 @@ model DailyEntry {
   user          User            @relation(fields: [userId], references: [id])
   periods       PeriodItem[]
   others        OtherWorkItem[]
+  fees          FeesItem[]
+  admissions    AdmissionItem[]
+  research      ResearchItem[]
 
   @@unique([userId, date])
   @@index([date])
@@ -87,6 +134,9 @@ model PeriodItem {
   id        String       @id @default(cuid())
   entryId   String
   hour      Int
+  // Last hour of a block (lab of 2-4 hours). Null means a single hour.
+  endHour   Int?
+  isLab     Boolean      @default(false)
   classId   String
   subjectId String
   activity  String
@@ -104,6 +154,35 @@ model OtherWorkItem {
   category WorkCategory
   details  String?
   entry    DailyEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+}
+
+model FeesItem {
+  id                String        @id @default(cuid())
+  entryId           String
+  classId           String?
+  studentsContacted Int?
+  remarks           String?
+  entry             DailyEntry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  class             ClassSection? @relation(fields: [classId], references: [id])
+}
+
+model AdmissionItem {
+  id       String            @id @default(cuid())
+  entryId  String
+  activity AdmissionActivity
+  count    Int?
+  remarks  String?
+  entry    DailyEntry        @relation(fields: [entryId], references: [id], onDelete: Cascade)
+}
+
+model ResearchItem {
+  id      String        @id @default(cuid())
+  entryId String
+  type    ResearchType
+  title   String
+  stage   ResearchStage
+  notes   String?
+  entry   DailyEntry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
 }
 
 model Holiday {

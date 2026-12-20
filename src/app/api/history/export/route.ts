@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ENTRY_INCLUDE, entryToDay } from "@/lib/entry-view";
+import { hoursText } from "@/lib/report-columns";
 import { toDateString, toDbDate } from "@/lib/settings";
+import { ADMISSION_LABELS, CATEGORY_LABELS, RESEARCH_STAGE_LABELS, RESEARCH_TYPE_LABELS } from "@/lib/validation";
 import { verifyUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -36,26 +39,30 @@ export async function GET(request: Request) {
 
   const entries = await db.dailyEntry.findMany({
     where: { userId, date: { gte: toDbDate(from), lte: toDbDate(to) } },
-    include: {
-      user: { select: { name: true } },
-      periods: { orderBy: { hour: "asc" }, include: { class: true, subject: true } },
-      others: true,
-    },
+    include: { user: { select: { name: true } }, ...ENTRY_INCLUDE },
     orderBy: { date: "asc" },
   });
 
-  const lines = [["Date", "Faculty", "Status", "Hour", "Class", "Subject", "Activity", "Other works"].map(csv).join(",")];
+  // One row per work item: Date, Faculty, Status, Section, Hours, Class, Subject, Details.
+  const lines = [["Date", "Faculty", "Status", "Section", "Hours", "Class", "Subject", "Details"].map(csv).join(",")];
+  const add = (e: (typeof entries)[number], section: string, hours: string, cls: string, subject: string, details: string) =>
+    lines.push([toDateString(e.date), e.user.name, e.status, section, hours, cls, subject, details].map(csv).join(","));
+
   for (const e of entries) {
-    const others = e.others.map((o) => `${o.category}${o.details ? `: ${o.details}` : ""}`).join("; ");
-    if (e.periods.length === 0) {
-      lines.push([toDateString(e.date), e.user.name, e.status, "", "", "", "", others].map(csv).join(","));
+    const day = entryToDay(e);
+    if (e.status === "ON_LEAVE") add(e, "Leave", "", "", "", "On leave");
+    for (const p of day.periods) {
+      add(e, p.isLab ? "Lab" : "Class", hoursText(p.hour, p.endHour).replace("Hours ", "").replace("Hour ", ""), p.classLabel, p.subjectLabel, p.activity);
     }
-    for (const p of e.periods) {
-      lines.push(
-        [toDateString(e.date), e.user.name, e.status, p.hour, p.class.label, p.subject.code, p.activity, others]
-          .map(csv)
-          .join(","),
-      );
+    for (const o of day.others) add(e, "Academic", "", "", "", CATEGORY_LABELS[o.category] + (o.details ? `: ${o.details}` : ""));
+    for (const f of day.fees) {
+      add(e, "Fees follow up", "", f.classLabel ?? "", "", [f.studentsContacted !== null ? `${f.studentsContacted} students contacted` : "", f.remarks].filter(Boolean).join(" – "));
+    }
+    for (const a of day.admissions) {
+      add(e, "Admission", "", "", "", ADMISSION_LABELS[a.activity] + (a.count !== null ? ` (${a.count})` : "") + (a.remarks ? `: ${a.remarks}` : ""));
+    }
+    for (const r of day.research) {
+      add(e, "Research work", "", "", "", `${RESEARCH_TYPE_LABELS[r.type]}: ${r.title} – ${RESEARCH_STAGE_LABELS[r.stage]}${r.notes ? `. ${r.notes}` : ""}`);
     }
   }
 

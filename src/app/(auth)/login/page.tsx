@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
@@ -7,6 +8,12 @@ export default function LoginPage() {
         <h1 className="text-xl font-semibold text-slate-900">Work Done Report</h1>
         <p className="mb-5 text-sm text-slate-500">Sign in with your college email.</p>
         <LoginForm />
+        <p className="mt-4 text-center text-sm text-slate-500">
+          New here?{" "}
+          <Link href="/signup" className="font-medium text-slate-900 underline">
+            Create an account
+          </Link>
+        </p>
       </div>
     </main>
   );

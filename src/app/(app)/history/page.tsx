@@ -3,7 +3,8 @@ import { requireUser } from "@/lib/session";
 import { toDateString, toDbDate } from "@/lib/settings";
 import { todayIST } from "@/lib/time";
 import { ui } from "@/lib/ui";
-import { CATEGORY_LABELS, type WORK_CATEGORIES } from "@/lib/validation";
+import { ENTRY_INCLUDE, entryToDay } from "@/lib/entry-view";
+import { composeColumns } from "@/lib/report-columns";
 
 function daysAgo(date: string, n: number) {
   const d = new Date(`${date}T00:00:00Z`);
@@ -37,7 +38,7 @@ export default async function HistoryPage({
 
   const entries = await db.dailyEntry.findMany({
     where: { userId, date: { gte: toDbDate(from), lte: toDbDate(to) } },
-    include: { periods: { orderBy: { hour: "asc" }, include: { class: true, subject: true } }, others: true },
+    include: ENTRY_INCLUDE,
     orderBy: { date: "desc" },
   });
 
@@ -82,27 +83,27 @@ export default async function HistoryPage({
                   {e.editedByAdmin ? " · edited by admin" : ""}
                 </span>
               </h2>
-              {e.periods.length > 0 && (
-                <ul className="mb-2 space-y-0.5 text-sm">
-                  {e.periods.map((p) => (
-                    <li key={p.id}>
-                      <b>Hour {p.hour}</b> – {p.class.label} – {p.subject.code}: {p.activity}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {e.others.length > 0 && (
-                <p className="text-sm text-slate-700">
-                  <b>Other works:</b>{" "}
-                  {e.others
-                    .map(
-                      (o) =>
-                        CATEGORY_LABELS[o.category as (typeof WORK_CATEGORIES)[number]] +
-                        (o.details ? ` (${o.details})` : ""),
-                    )
-                    .join(", ")}
-                </p>
-              )}
+              {(() => {
+                const cols = composeColumns(entryToDay(e), false);
+                const groups: [string, string[]][] = [
+                  ["Academic", cols.academic],
+                  ["Fees follow up", cols.fees],
+                  ["Admission", cols.admission],
+                  ["Research work", cols.research],
+                ];
+                return groups
+                  .filter(([, lines]) => lines.length > 0)
+                  .map(([label, lines]) => (
+                    <div key={label} className="mb-2 text-sm">
+                      <b>{label}</b>
+                      <ul className="ml-4 list-disc space-y-0.5 text-slate-700">
+                        {lines.map((t, k) => (
+                          <li key={k}>{t}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ));
+              })()}
             </section>
           ))}
         </div>

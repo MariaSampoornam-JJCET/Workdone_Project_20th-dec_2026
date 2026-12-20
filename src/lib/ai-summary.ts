@@ -12,7 +12,7 @@ const replySchema = z.object({
 export type AiSummary = z.infer<typeof replySchema>;
 
 const SYSTEM = `You write the daily summary of a college department's "work done" report for the HOD.
-You receive JSON with each faculty member's classes (hour, class, subject, covered activity) and other works.
+You receive JSON with each faculty member's classes and labs (hours, class, subject, covered activity), other academic works, fees follow-up, admission work and research work (with progress stage).
 Rules:
 - Use only facts present in the JSON. Never invent classes, topics, names or numbers.
 - Keep class names, subject codes and faculty names exactly as given.
@@ -53,8 +53,11 @@ export async function summarizeDay(data: ReportData): Promise<AiSummary | null> 
       userId: r.userId,
       name: r.name,
       onLeave: r.onLeave,
-      periods: r.periods,
-      otherWorks: r.others,
+      classesAndLabs: r.day.periods,
+      otherWorks: r.day.others,
+      feesFollowUp: r.day.fees,
+      admissionWork: r.day.admissions,
+      researchWork: r.day.research,
     })),
   };
 
