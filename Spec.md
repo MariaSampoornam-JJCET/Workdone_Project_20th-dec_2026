@@ -140,8 +140,8 @@ Prisma cannot put a unique constraint on a nullable column reliably. For REPORT 
 | Endpoint | Method | Auth | Behaviour |
 |---|---|---|---|
 | `saveEntry(input)` | server action | FACULTY/ADMIN | Validate with zod, check `isEditable`, upsert in a transaction |
-| `GET /api/cron/reminder` | GET | `Authorization: Bearer $CRON_SECRET` | Skip if not a working day. For each active FACULTY with no entry for today: insert `NotificationLog(REMINDER)` first, send mail only if the insert succeeded (unique key prevents duplicates). Mark SENT or FAILED |
-| `GET /api/cron/report` | GET | Bearer secret | Skip if not a working day. If a `REPORT` log row for today is SENT, return 200 "already sent". Else run consolidation (section 8) |
+| `POST /api/cron/reminder` | POST | `Authorization: Bearer $CRON_SECRET` | Skip if not a working day. For each active FACULTY with no entry for today: insert `NotificationLog(REMINDER)` first, send mail only if the insert succeeded (unique key prevents duplicates). Mark SENT or FAILED |
+| `POST /api/cron/report` | POST | Bearer secret | Skip if not a working day. If a `REPORT` log row for today is SENT, return 200 "already sent". Else run consolidation (section 8) |
 | `POST /api/admin/reminder` | POST | ADMIN | Same as the reminder job, run manually, still idempotent per user per day |
 | `POST /api/admin/report/resend` | POST | ADMIN | Re-send today's or a chosen day's report. Clears the SENT guard on request |
 | `GET /api/reports/[date]/pdf` | GET | ADMIN/HOD | Stream the stored PDF, regenerating it if missing |

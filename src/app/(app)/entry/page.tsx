@@ -6,7 +6,7 @@ import { ui } from "@/lib/ui";
 import { EntryForm, type InitialEntry } from "./entry-form";
 
 export default async function EntryPage() {
-  const user = await requireRole("FACULTY", "ADMIN");
+  const user = await requireRole("FACULTY");
   const settings = await getSettings();
   const date = todayIST();
 

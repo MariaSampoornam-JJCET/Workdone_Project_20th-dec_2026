@@ -4,7 +4,7 @@ import { signOut } from "@/auth";
 import { ui } from "@/lib/ui";
 
 const links: { href: string; label: string; roles: string[] }[] = [
-  { href: "/entry", label: "Today's entry", roles: ["FACULTY", "ADMIN"] },
+  { href: "/entry", label: "Today's entry", roles: ["FACULTY"] },
   { href: "/history", label: "History", roles: ["FACULTY", "ADMIN", "HOD"] },
   { href: "/status", label: "Status board", roles: ["ADMIN", "HOD"] },
   { href: "/reports", label: "Reports", roles: ["ADMIN", "HOD"] },

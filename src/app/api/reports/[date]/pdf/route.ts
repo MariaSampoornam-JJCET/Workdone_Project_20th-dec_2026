@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import type { AiSummary } from "@/lib/ai-summary";
 import { buildReportData } from "@/lib/report-data";
 import { renderReportPdf } from "@/lib/report-pdf";
 import { toDbDate } from "@/lib/settings";
+import { verifyUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ date: string }> }) {
-  const session = await auth();
-  if (!session?.user || session.user.role === "FACULTY") {
+  const user = await verifyUser();
+  if (!user || user.mustChangePassword || user.role === "FACULTY") {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const { date } = await ctx.params;

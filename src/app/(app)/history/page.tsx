@@ -28,14 +28,12 @@ export default async function HistoryPage({
   const canPick = me.role !== "FACULTY";
   const people = canPick
     ? await db.user.findMany({
-        where: { role: { in: ["FACULTY", "ADMIN"] } },
+        where: { role: "FACULTY" },
         orderBy: { name: "asc" },
         select: { id: true, name: true },
       })
     : [];
-  // Default to yourself when you are in the list (admin), else the first person (HOD).
-  const fallbackId = people.some((p) => p.id === me.id) ? me.id : (people[0]?.id ?? me.id);
-  const userId = canPick ? (sp.user ?? fallbackId) : me.id;
+  const userId = canPick ? (sp.user ?? people[0]?.id ?? me.id) : me.id;
 
   const entries = await db.dailyEntry.findMany({
     where: { userId, date: { gte: toDbDate(from), lte: toDbDate(to) } },

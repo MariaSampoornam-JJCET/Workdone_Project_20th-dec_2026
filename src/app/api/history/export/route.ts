@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { toDateString, toDbDate } from "@/lib/settings";
+import { verifyUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +15,10 @@ function csv(value: string | number): string {
 }
 
 export async function GET(request: Request) {
-  const session = await auth();
-  if (!session?.user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const me = await verifyUser();
+  if (!me || me.mustChangePassword) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
 
   const url = new URL(request.url);
   const from = url.searchParams.get("from") ?? "";
@@ -24,9 +26,13 @@ export async function GET(request: Request) {
   if (!DATE_RE.test(from) || !DATE_RE.test(to)) {
     return NextResponse.json({ error: "bad date range" }, { status: 400 });
   }
+  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  if (!(days >= 0) || days > 366) {
+    return NextResponse.json({ error: "range must be 0 to 366 days" }, { status: 400 });
+  }
   // Faculty can only export their own data.
   const requested = url.searchParams.get("user");
-  const userId = session.user.role === "FACULTY" || !requested ? session.user.id : requested;
+  const userId = me.role === "FACULTY" || !requested ? me.id : requested;
 
   const entries = await db.dailyEntry.findMany({
     where: { userId, date: { gte: toDbDate(from), lte: toDbDate(to) } },

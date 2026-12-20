@@ -60,7 +60,11 @@ export async function resetPasswordAction(
   const temp = generateTempPassword();
   await db.user.update({
     where: { id },
-    data: { passwordHash: await bcrypt.hash(temp, 12), mustChangePassword: true },
+    data: {
+      passwordHash: await bcrypt.hash(temp, 12),
+      mustChangePassword: true,
+      sessionVersion: { increment: 1 },
+    },
   });
   return { message: `New temporary password for ${user.email} (shown once): ${temp}` };
 }
@@ -71,6 +75,9 @@ export async function toggleActiveAction(formData: FormData) {
   if (id === admin.id) return; // an admin cannot deactivate themselves
   const user = await db.user.findUnique({ where: { id } });
   if (!user) return;
-  await db.user.update({ where: { id }, data: { active: !user.active } });
+  await db.user.update({
+    where: { id },
+    data: { active: !user.active, sessionVersion: { increment: 1 } },
+  });
   revalidatePath("/admin/faculty");
 }

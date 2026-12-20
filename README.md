@@ -13,8 +13,12 @@ See `plan.md` (what and why) and `Spec.md` (how).
 ## Scheduled jobs (IST, Mon-Sat)
 | Time | Endpoint | What |
 |---|---|---|
-| 14:30 | `GET /api/cron/reminder` | email faculty with no entry |
-| 15:30 | `GET /api/cron/report` | consolidate, PDF, email HOD (CC principal, admin) |
+| 14:30 | `POST /api/cron/reminder` | email faculty with no entry |
+| 15:30 | `POST /api/cron/report` | consolidate, PDF, email HOD (CC principal, admin) |
+
+The workflow fires at 14:37 and 15:07 (reminder) and 15:37 and 16:07 (report) IST: odd minutes because GitHub delays jobs at :00, and a second slot that retries failed sends and takes over a stalled run (a claim stuck "in progress" for more than 10 minutes).
+
+**GitHub only runs scheduled workflows from the default branch.** Merge `dev` into `main` before relying on it, and use "Run workflow" to test. GitHub also switches schedules off after 60 days without repo activity, so for a dependable trigger add cron-job.org (POST with the bearer header) as well.
 
 Both need `Authorization: Bearer $CRON_SECRET`, skip Sundays/holidays, only act inside a time window after the scheduled time, and never send twice for the same day (`NotificationLog`). `.github/workflows/cron.yml` calls them; add repo secrets `APP_URL` and `CRON_SECRET`. cron-job.org works too.
 

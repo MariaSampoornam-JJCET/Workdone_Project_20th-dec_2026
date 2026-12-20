@@ -2,6 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { ReportData } from "@/lib/report-data";
 
+const AI_DEADLINE_MS = 25_000;
+
 const replySchema = z.object({
   overview: z.string(),
   perFaculty: z.array(z.object({ userId: z.string(), summary: z.string() })),
@@ -41,7 +43,9 @@ const JSON_SCHEMA = {
 export async function summarizeDay(data: ReportData): Promise<AiSummary | null> {
   if (!process.env.ANTHROPIC_API_KEY || data.rows.length === 0) return null;
 
-  const client = new Anthropic({ timeout: 45_000, maxRetries: 1 });
+  // Hard overall deadline: the report route has a 60 s budget, so the AI call
+  // gets 25 s in total (no retries) and the report goes out without it if late.
+  const client = new Anthropic({ timeout: AI_DEADLINE_MS, maxRetries: 0 });
   const payload = {
     date: data.date,
     department: data.department,
@@ -54,7 +58,8 @@ export async function summarizeDay(data: ReportData): Promise<AiSummary | null> 
     })),
   };
 
-  const response = await client.beta.messages.create({
+  const response = await client.beta.messages.create(
+    {
     model: "claude-opus-5-5",
     max_tokens: 4000,
     betas: ["server-side-fallback-2026-07-01"],
@@ -62,7 +67,9 @@ export async function summarizeDay(data: ReportData): Promise<AiSummary | null> 
     system: SYSTEM,
     output_config: { effort: "low", format: { type: "json_schema", schema: JSON_SCHEMA } },
     messages: [{ role: "user", content: `Report data (JSON):\n${JSON.stringify(payload)}` }],
-  });
+    },
+    { signal: AbortSignal.timeout(AI_DEADLINE_MS) },
+  );
 
   if (response.stop_reason === "refusal") return null;
   const block = response.content.find((b) => b.type === "text");

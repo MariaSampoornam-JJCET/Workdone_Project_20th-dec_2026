@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { splitStatus } from "./split-status";
 import { entrySchema } from "./validation";
-import { checkLoginRate, clearLoginRate } from "./rate-limit";
+import { checkLoginRate, clearLoginRate, rateKey } from "./rate-limit";
 import { inWindow } from "./time";
 
 describe("splitStatus", () => {
@@ -55,6 +55,25 @@ describe("login rate limit", () => {
     expect(results).toEqual([true, true, true, true, true, false, false]);
     clearLoginRate(key);
     expect(checkLoginRate(key)).toBe(true);
+  });
+
+  it("does not let one IP lock the same account out for another IP", () => {
+    const attacker = rateKey("admin@test", "1.1.1.1");
+    const owner = rateKey("admin@test", "2.2.2.2");
+    clearLoginRate(attacker);
+    clearLoginRate(owner);
+    for (let i = 0; i < 10; i++) checkLoginRate(attacker);
+    expect(checkLoginRate(attacker)).toBe(false);
+    expect(checkLoginRate(owner)).toBe(true);
+  });
+
+  it("allows attempts again once the 15 minute window has passed", () => {
+    const key = rateKey("window@test", "3.3.3.3");
+    clearLoginRate(key);
+    const t0 = 1_000_000;
+    for (let i = 0; i < 6; i++) checkLoginRate(key, t0);
+    expect(checkLoginRate(key, t0)).toBe(false);
+    expect(checkLoginRate(key, t0 + 16 * 60 * 1000)).toBe(true);
   });
 });
 

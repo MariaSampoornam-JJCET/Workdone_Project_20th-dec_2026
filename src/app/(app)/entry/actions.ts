@@ -11,7 +11,7 @@ export type SaveResult = { ok: true } | { ok: false; error: string };
 
 /** Creates or replaces the signed-in user's entry for today. */
 export async function saveEntryAction(input: EntryInput): Promise<SaveResult> {
-  const user = await assertRole("FACULTY", "ADMIN");
+  const user = await assertRole("FACULTY");
   const settings = await getSettings();
   const date = todayIST();
 

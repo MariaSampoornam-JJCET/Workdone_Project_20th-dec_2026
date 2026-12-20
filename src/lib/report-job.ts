@@ -64,12 +64,18 @@ ${
       ],
     });
 
-    await db.dailyReport.upsert({
-      where: { date: toDbDate(date) },
-      update: { summaryJson: (summary ?? undefined) as never, sentAt: new Date() },
-      create: { date: toDbDate(date), summaryJson: (summary ?? undefined) as never, sentAt: new Date() },
-    });
+    // Mark SENT first: if a later step fails, the next run must not email the HOD again.
     await finishNotification("REPORT", "system", date, "SENT");
+    try {
+      await db.dailyReport.upsert({
+        where: { date: toDbDate(date) },
+        update: { summaryJson: (summary ?? undefined) as never, sentAt: new Date() },
+        create: { date: toDbDate(date), summaryJson: (summary ?? undefined) as never, sentAt: new Date() },
+      });
+    } catch (e) {
+      console.error("Report sent but the archive record could not be saved:", e);
+      await logAlert(`Report for ${date} was sent, but saving it to the archive failed: ${String(e).slice(0, 200)}`);
+    }
     return { sent: true, aiSummary: Boolean(summary) };
   } catch (e) {
     await finishNotification("REPORT", "system", date, "FAILED", String(e));

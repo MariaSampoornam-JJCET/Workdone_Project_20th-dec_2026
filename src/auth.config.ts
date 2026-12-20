@@ -6,6 +6,7 @@ declare module "next-auth" {
   interface User {
     role?: AppRole;
     mustChangePassword?: boolean;
+    sessionVersion?: number;
   }
   interface Session {
     user: {
@@ -14,6 +15,7 @@ declare module "next-auth" {
       email: string;
       role: AppRole;
       mustChangePassword: boolean;
+      sessionVersion: number;
     };
   }
 }
@@ -51,6 +53,7 @@ export const authConfig = {
         token.id = user.id;
         token.role = user.role;
         token.mustChangePassword = user.mustChangePassword;
+        token.sessionVersion = user.sessionVersion;
       }
       return token;
     },
@@ -58,6 +61,7 @@ export const authConfig = {
       session.user.id = token.id as string;
       session.user.role = token.role as AppRole;
       session.user.mustChangePassword = Boolean(token.mustChangePassword);
+      session.user.sessionVersion = Number(token.sessionVersion ?? 0);
       return session;
     },
   },

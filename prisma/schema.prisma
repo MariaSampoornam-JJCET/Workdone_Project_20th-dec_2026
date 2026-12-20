@@ -47,6 +47,8 @@ model User {
   designation        String?
   active             Boolean      @default(true)
   mustChangePassword Boolean      @default(true)
+  // Bumped on password reset or deactivation so existing sessions stop working.
+  sessionVersion     Int          @default(0)
   entries            DailyEntry[]
 }
 
@@ -122,6 +124,7 @@ model NotificationLog {
   status    NotifStatus
   error     String?
   createdAt DateTime    @default(now())
+  updatedAt DateTime    @default(now()) @updatedAt
 
   @@unique([type, userId, date])
 }

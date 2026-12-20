@@ -10,6 +10,9 @@ const db = new PrismaClient({
 async function main() {
   const password = process.env.SEED_PASSWORD;
   if (!password) throw new Error("Set SEED_PASSWORD in .env before seeding");
+  if (password === "change-me-before-seeding" || password.length < 10) {
+    throw new Error("SEED_PASSWORD must be changed from the example value and be at least 10 characters");
+  }
   const passwordHash = await bcrypt.hash(password, 12);
 
   const users = [
