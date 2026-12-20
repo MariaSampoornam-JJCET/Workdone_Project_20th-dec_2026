@@ -15,7 +15,7 @@ export default async function EntryPage() {
     db.subject.findMany({ where: { active: true }, orderBy: { code: "asc" } }),
     db.dailyEntry.findUnique({
       where: { userId_date: { userId: user.id, date: toDbDate(date) } },
-      include: { periods: { orderBy: { hour: "asc" } }, others: true },
+      include: { periods: { orderBy: { hour: "asc" } }, others: true, fees: true, admissions: true, research: true },
     }),
   ]);
 
@@ -24,12 +24,30 @@ export default async function EntryPage() {
         onLeave: entry.status === "ON_LEAVE",
         periods: entry.periods.map((p) => ({
           hour: p.hour,
+          endHour: p.endHour ?? p.hour,
+          isLab: p.isLab,
           classId: p.classId,
           subjectId: p.subjectId,
           activity: p.activity,
           remarks: p.remarks ?? "",
         })),
         others: entry.others.map((o) => ({ category: o.category, details: o.details ?? "" })),
+        fees: entry.fees.map((f) => ({
+          classId: f.classId ?? "",
+          studentsContacted: f.studentsContacted === null ? "" : String(f.studentsContacted),
+          remarks: f.remarks ?? "",
+        })),
+        admissions: entry.admissions.map((a) => ({
+          activity: a.activity,
+          count: a.count === null ? "" : String(a.count),
+          remarks: a.remarks ?? "",
+        })),
+        research: entry.research.map((r) => ({
+          type: r.type,
+          title: r.title,
+          stage: r.stage,
+          notes: r.notes ?? "",
+        })),
       }
     : null;
 

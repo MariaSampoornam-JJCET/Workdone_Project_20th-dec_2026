@@ -16,6 +16,8 @@ const schema = z.object({
   principalEmail: emailOrBlank,
   adminEmail: emailOrBlank,
   departmentName: z.string().trim().min(2).max(120),
+  departmentShort: z.string().trim().min(1).max(12),
+  feesNote: z.string().trim().max(300),
 });
 
 async function save(formData: FormData) {
@@ -41,9 +43,17 @@ export default async function SettingsPage() {
     <div className="space-y-6">
       <h1 className={ui.h1}>Settings</h1>
       <form action={save} className={`${ui.card} grid gap-4 md:grid-cols-2`}>
-        <div className="md:col-span-2">
-          <label className={ui.label}>Department name</label>
+        <div>
+          <label className={ui.label}>Department name (report heading)</label>
           <input name="departmentName" defaultValue={s.departmentName} required className={ui.input} />
+        </div>
+        <div>
+          <label className={ui.label}>Short name (signature line, e.g. IT)</label>
+          <input name="departmentShort" defaultValue={s.departmentShort} required className={ui.input} />
+        </div>
+        <div className="md:col-span-2">
+          <label className={ui.label}>Fees follow-up note (printed in the report summary)</label>
+          <input name="feesNote" defaultValue={s.feesNote} className={ui.input} />
         </div>
         <div>
           <label className={ui.label}>Reminder time (IST)</label>

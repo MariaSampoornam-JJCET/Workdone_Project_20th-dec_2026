@@ -77,7 +77,7 @@ export async function toggleActiveAction(formData: FormData) {
   if (!user) return;
   await db.user.update({
     where: { id },
-    data: { active: !user.active, sessionVersion: { increment: 1 } },
+    data: { active: !user.active, pendingApproval: false, sessionVersion: { increment: 1 } },
   });
   revalidatePath("/admin/faculty");
 }

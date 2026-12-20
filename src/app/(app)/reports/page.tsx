@@ -21,9 +21,14 @@ export default async function ReportsPage() {
               <section key={date} className={ui.card}>
                 <div className="flex items-center justify-between">
                   <h2 className={ui.h2}>{date}</h2>
-                  <a href={`/api/reports/${date}/pdf`} target="_blank" className={ui.btnGhost}>
-                    Open PDF
-                  </a>
+                  <div className="flex gap-2">
+                    <a href={`/api/reports/${date}/docx`} className={ui.btnGhost}>
+                      Download Word
+                    </a>
+                    <a href={`/api/reports/${date}/pdf`} target="_blank" className={ui.btnGhost}>
+                      Open PDF
+                    </a>
+                  </div>
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
                   Sent {r.sentAt ? r.sentAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "–"}
