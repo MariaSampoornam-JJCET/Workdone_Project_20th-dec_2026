@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  FACULTY
+  ADMIN
+  HOD
+}
+
+enum EntryStatus {
+  SUBMITTED
+  ON_LEAVE
+}
+
+enum WorkCategory {
+  NOTES_PREP
+  LOG_BOOK
+  COURSE_FILE
+  MEETING
+  OTHER
+}
+
+enum NotifType {
+  REMINDER
+  REPORT
+  ALERT
+}
+
+enum NotifStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model User {
+  id                 String       @id @default(cuid())
+  name               String
+  email              String       @unique
+  passwordHash       String
+  role               Role         @default(FACULTY)
+  designation        String?
+  active             Boolean      @default(true)
+  mustChangePassword Boolean      @default(true)
+  // Bumped on password reset or deactivation so existing sessions stop working.
+  sessionVersion     Int          @default(0)
+  entries            DailyEntry[]
+}
+
+model ClassSection {
+  id     String       @id @default(cuid())
+  label  String       @unique
+  active Boolean      @default(true)
+  items  PeriodItem[]
+}
+
+model Subject {
+  id     String       @id @default(cuid())
+  code   String       @unique
+  name   String
+  active Boolean      @default(true)
+  items  PeriodItem[]
+}
+
+model DailyEntry {
+  id            String          @id @default(cuid())
+  userId        String
+  date          DateTime        @db.Date
+  status        EntryStatus
+  submittedAt   DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  editedByAdmin Boolean         @default(false)
+  user          User            @relation(fields: [userId], references: [id])
+  periods       PeriodItem[]
+  others        OtherWorkItem[]
+
+  @@unique([userId, date])
+  @@index([date])
+}
+
+model PeriodItem {
+  id        String       @id @default(cuid())
+  entryId   String
+  hour      Int
+  classId   String
+  subjectId String
+  activity  String
+  remarks   String?
+  entry     DailyEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  class     ClassSection @relation(fields: [classId], references: [id])
+  subject   Subject      @relation(fields: [subjectId], references: [id])
+
+  @@unique([entryId, hour])
+}
+
+model OtherWorkItem {
+  id       String       @id @default(cuid())
+  entryId  String
+  category WorkCategory
+  details  String?
+  entry    DailyEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+}
+
+model Holiday {
+  date   DateTime @id @db.Date
+  reason String
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
+
+model NotificationLog {
+  id        String      @id @default(cuid())
+  type      NotifType
+  userId    String      @default("system")
+  date      DateTime    @db.Date
+  status    NotifStatus
+  error     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @default(now()) @updatedAt
+
+  @@unique([type, userId, date])
+}
+
+model DailyReport {
+  date        DateTime  @id @db.Date
+  summaryJson Json?
+  pdfBlobUrl  String?
+  sentAt      DateTime?
+}

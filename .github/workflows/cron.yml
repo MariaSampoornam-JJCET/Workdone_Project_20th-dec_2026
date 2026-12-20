@@ -1,0 +1,64 @@
+# Calls the app's cron endpoints at the scheduled IST times.
+#
+# Setup: in the GitHub repo add secrets APP_URL (e.g. https://your-app.vercel.app) and CRON_SECRET.
+#
+# Important:
+# - GitHub runs scheduled workflows ONLY from the default branch (main). Until this file
+#   is merged to main, nothing below fires. Use "Run workflow" to test it manually.
+# - GitHub delays scheduled runs under load, especially at :00, so the times use odd
+#   minutes. The endpoints accept a window after the configured time (reminder 60 min,
+#   report 90 min) and are idempotent, so a late or repeated call is harmless.
+# - GitHub disables schedules in a repo with no activity for 60 days. For a more
+#   dependable trigger, also point cron-job.org at the same endpoints (POST + bearer token).
+name: Scheduled jobs
+on:
+  schedule:
+    - cron: "7 9 * * 1-6"    # 14:37 IST, Mon-Sat -> reminder
+    - cron: "37 9 * * 1-6"   # 15:07 IST, Mon-Sat -> reminder retry
+    - cron: "7 10 * * 1-6"   # 15:37 IST, Mon-Sat -> report
+    - cron: "37 10 * * 1-6"  # 16:07 IST, Mon-Sat -> report retry (also covers a stalled first run)
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Which job to run"
+        type: choice
+        required: true
+        default: reminder
+        options:
+          - reminder
+          - report
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pick job
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_JOB: ${{ github.event.inputs.job }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            job="$INPUT_JOB"
+          else
+            case "$SCHEDULE" in
+              "7 9 * * 1-6"|"37 9 * * 1-6") job=reminder ;;
+              "7 10 * * 1-6"|"37 10 * * 1-6") job=report ;;
+              *) echo "Unknown schedule: $SCHEDULE"; exit 1 ;;
+            esac
+          fi
+          case "$job" in
+            reminder|report) echo "job=$job" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Invalid job: $job"; exit 1 ;;
+          esac
+      - name: Call endpoint
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          JOB: ${{ steps.pick.outputs.job }}
+        run: |
+          curl --fail-with-body -sS -X POST --max-time 90 --retry 3 --retry-delay 20 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron/$JOB"
